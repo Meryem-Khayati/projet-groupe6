@@ -1,0 +1,13 @@
+# Environnements Python
+.venv/
+venv/
+venv_python310_backup/
+
+# Fichiers Python generes
+__pycache__/
+*.py[cod]
+
+# Tests
+.pytest_cache/
+.coverage
+htmlcov/
