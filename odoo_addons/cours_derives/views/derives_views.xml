@@ -194,7 +194,7 @@
     <field name="initial_delta" readonly="1"/>
     <field name="mean_pnl" readonly="1"/>
     <field name="pnl_std" readonly="1"/>
-    <field name="final_pnl" readonly="1"/>
+    <field name="final_pnl" string="P&amp;L moyen (résultat final)" readonly="1"/>
     <field name="rebalance_count" readonly="1"/>
 </group>
                 </sheet>
@@ -215,7 +215,7 @@
                 <field name="pricing_volatility"/>
                 <field name="realized_volatility"/>
                 <field name="hedge_frequency"/>
-                <field name="final_pnl"/>
+                <field name="final_pnl" string="P&amp;L moyen (résultat final)"/>
                 <field name="rebalance_count"/>
             </tree>
         </field>

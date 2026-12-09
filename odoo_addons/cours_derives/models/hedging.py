@@ -165,7 +165,7 @@ class CoursHedging(models.Model):
             # Paramètres de simulation
             n_steps = rec.n_steps
             n_paths = rec.n_paths
-            mu = 0.05
+            mu = option.r  # On suppose que le drift est égal au taux sans risque
 
             # Simulation GBM avec la volatilité réalisée
             paths = simulate_gbm(
