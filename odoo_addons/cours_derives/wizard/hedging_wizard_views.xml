@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_hedging_wizard_form" model="ir.ui.view">
+        <field name="name">cours.hedging.wizard.form</field>
+        <field name="model">cours.hedging.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Simulation Delta Hedging">
+                <group>
+                    <field name="hedging_id"/>
+                    <field name="simulation_days"/>
+                </group>
+                <footer>
+                    <button name="action_run_simulation"
+                            type="object"
+                            string="Lancer la simulation"
+                            class="oe_highlight"/>
+                    <button string="Annuler"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hedging_wizard" model="ir.actions.act_window">
+        <field name="name">Simulation Delta Hedging</field>
+        <field name="res_model">cours.hedging.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>
