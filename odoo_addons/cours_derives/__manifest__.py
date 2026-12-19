@@ -6,7 +6,9 @@
     "depends": ["base"],
     "data": [
         "security/ir.model.access.csv",
+        "wizard/hedging_wizard_views.xml",
         "views/derives_views.xml",
+        
     ],
     "demo": [
         "data/demo.xml",

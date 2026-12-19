@@ -21,7 +21,7 @@
                         <field name="value" readonly="1"/>
                     </group>
 
-                    <group string="Detection d'arbitrage">
+                    <group string="Détection d'arbitrage">
                         <field name="market_price"/>
                         <field name="arbitrage_gain" readonly="1"/>
                         <field name="strategy" readonly="1"/>
@@ -54,7 +54,7 @@
         </field>
     </record>
 
-    <!-- Vue de recherche des forwards -->
+    <!-- Vue recherche des forwards -->
     <record id="view_forward_search" model="ir.ui.view">
         <field name="name">cours.forward.search</field>
         <field name="model">cours.forward</field>
@@ -62,11 +62,9 @@
             <search>
                 <field name="name"/>
                 <field name="strategy"/>
-                <filter
-                    name="arbitrages"
-                    string="Arbitrages"
-                    domain="['|', ('arbitrage_gain', '&gt;', 0.01), ('arbitrage_gain', '&lt;', -0.01)]"
-                />
+                <filter name="arbitrages"
+                        string="Arbitrages"
+                        domain="['|', ('arbitrage_gain', '&gt;', 0.01), ('arbitrage_gain', '&lt;', -0.01)]"/>
             </search>
         </field>
     </record>
@@ -96,14 +94,32 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
-                    <group>
+                    <group string="Informations générales">
                         <field name="name"/>
                         <field name="option_type"/>
-                        <field name="S_T"/>
+                    </group>
+
+                    <group string="Paramètres Black-Scholes">
+                        <field name="S0"/>
                         <field name="K"/>
-                        <field name="premium"/>
+                        <field name="r"/>
+                        <field name="T"/>
+                        <field name="sigma"/>
+                    </group>
+
+                    <group string="Valorisation">
+                        <field name="premium" readonly="1"/>
+                        <field name="S_T"/>
                         <field name="payoff" readonly="1"/>
                         <field name="profit" readonly="1"/>
+                    </group>
+
+                    <group string="Grecques">
+                        <field name="delta" readonly="1"/>
+                        <field name="gamma" readonly="1"/>
+                        <field name="vega" readonly="1"/>
+                        <field name="theta" readonly="1"/>
+                        <field name="rho" readonly="1"/>
                     </group>
                 </sheet>
             </form>
@@ -141,36 +157,71 @@
               action="action_option"
               sequence="20"/>
 
-
-
-    <!-- Vue formulaire des simulations de hedging -->
+    <!-- Vue formulaire des simulations Hedging -->
     <record id="view_hedging_form" model="ir.ui.view">
         <field name="name">cours.hedging.form</field>
         <field name="model">cours.hedging</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="action_compute_hedging"
+                            type="object"
+                            string="Calculer le Hedging"
+                            class="oe_highlight"/>
+
+                    <button name="%(action_hedging_wizard)d"
+                            type="action"
+                            string="Ouvrir le Wizard"
+                            class="oe_highlight"/>
+                </header>
+
                 <sheet>
                     <group>
                         <field name="name"/>
                         <field name="option_id"/>
                         <field name="quantity"/>
                     </group>
+
                     <group string="Paramètres de couverture">
                         <field name="pricing_volatility"/>
+                        <field name="use_ai"/>
+                        <field name="predicted_volatility" readonly="1"/>
                         <field name="realized_volatility"/>
                         <field name="hedge_frequency"/>
+                        <field name="n_steps"/>
+                        <field name="n_paths"/>
+                        <field name="seed"/>
                     </group>
+
                     <group string="Résultats">
-                        <field name="final_pnl"/>
-                        <field name="rebalance_count"/>
+                        <field name="option_premium" readonly="1"/>
+                        <field name="initial_delta" readonly="1"/>
+                        <field name="mean_pnl" readonly="1"/>
+                        <field name="pnl_std" readonly="1"/>
+                        <field name="final_pnl"
+                               string="P&amp;L moyen (résultat final)"
+                               readonly="1"/>
+                        <field name="rebalance_count" readonly="1"/>
                     </group>
+
+                    <notebook>
+                        <page string="Résultats jour par jour">
+                            <field name="daily_result_ids" readonly="1">
+                                <tree>
+                                    <field name="day"/>
+                                    <field name="stock_price"/>
+                                    <field name="delta"/>
+                                    <field name="hedge_position"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>
     </record>
 
-
-    <!-- Vue liste des simulations de hedging -->
+    <!-- Vue liste des simulations Hedging -->
     <record id="view_hedging_tree" model="ir.ui.view">
         <field name="name">cours.hedging.tree</field>
         <field name="model">cours.hedging</field>
@@ -181,14 +232,17 @@
                 <field name="quantity"/>
                 <field name="pricing_volatility"/>
                 <field name="realized_volatility"/>
+                <field name="use_ai"/>
+                <field name="predicted_volatility"/>
                 <field name="hedge_frequency"/>
-                <field name="final_pnl"/>
+                <field name="final_pnl"
+                       string="P&amp;L moyen (résultat final)"/>
                 <field name="rebalance_count"/>
             </tree>
         </field>
     </record>
 
-    <!-- Action des simulations de hedging -->
+    <!-- Action des simulations Hedging -->
     <record id="action_hedging" model="ir.actions.act_window">
         <field name="name">Simulations de Hedging</field>
         <field name="res_model">cours.hedging</field>
@@ -201,6 +255,5 @@
               parent="menu_derives_root"
               action="action_hedging"
               sequence="30"/>
-
 
 </odoo>

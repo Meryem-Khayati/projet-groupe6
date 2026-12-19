@@ -10,7 +10,8 @@ services:
       - pgdata:/var/lib/postgresql/data
 
   web:
-    image: odoo:17.0
+    build: .
+    image: odoo:17.0-custom
     depends_on: [db]
     ports:
       - "8069:8069"
@@ -19,7 +20,8 @@ services:
       - USER=odoo
       - PASSWORD=odoo
     volumes:
-      - ./addons:/mnt/extra-addons
+      # - ./addons:/mnt/extra-addons
+      - ./odoo_addons:/mnt/extra-addons
 
 volumes:
   pgdata:
