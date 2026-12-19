@@ -33,7 +33,7 @@ def test_cible_decalee_un_jour(features):
     # (sinon fuite : on prédirait le rendement du jour avec le rendement du jour)
     assert not np.allclose(features["target"].values, features["ret"].abs().values)
     # Vérification positive : target_t = |ret_{t+1}| pour tout t sauf le dernier
-    expected = features["ret"].abs().shift(-1).dropna()
+    expected = features["ret"].abs().shift(-1).dropna() * np.sqrt(252)
     assert np.allclose(features["target"].values[:-1], expected.values)
 
 
