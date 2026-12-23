@@ -103,7 +103,9 @@ class CoursHedging(models.Model):
             option = rec.option_id
 
             if not option:
-                raise UserError("Veuillez sélectionner une option.")
+                raise UserError(
+                    "Veuillez sélectionner une option."
+                )
 
             if option.S0 <= 0 or option.K <= 0 or option.T <= 0:
                 raise UserError(
@@ -112,14 +114,18 @@ class CoursHedging(models.Model):
                 )
 
             if rec.quantity <= 0:
-                raise UserError("La quantité vendue doit être positive.")
+                raise UserError(
+                    "La quantité vendue doit être positive."
+                )
 
             # Prédiction de volatilité avec Random Forest
             if rec.use_ai:
                 base_dir = os.path.dirname(__file__)
+
                 model_path = os.path.join(
                     base_dir, "rf_model", "rf_vol.joblib"
                 )
+
                 data_path = os.path.join(
                     base_dir, "rf_model", "aapl.csv"
                 )
@@ -127,15 +133,17 @@ class CoursHedging(models.Model):
                 try:
                     rf = load_model(model_path)
                     historique = load_aapl(data_path)
-                    prediction = predire_volatilite(rf, historique)
 
-                    if prediction <= 0:
+                    prediction = predire_volatilite(
+                        rf, historique
+                    )
+
+                    if not np.isfinite(prediction) or prediction <= 0:
                         raise ValueError(
                             "La volatilité prédite doit être positive."
                         )
 
                     rec.predicted_volatility = prediction
-                    rec.realized_volatility = prediction
 
                     # Adaptation automatique de la fréquence
                     if prediction >= 0.30:
@@ -151,8 +159,11 @@ class CoursHedging(models.Model):
                         % str(exc)
                     )
 
+            # Vérification des paramètres
             if (
-                rec.pricing_volatility <= 0
+                not np.isfinite(rec.pricing_volatility)
+                or not np.isfinite(rec.realized_volatility)
+                or rec.pricing_volatility <= 0
                 or rec.realized_volatility <= 0
             ):
                 raise UserError(
@@ -194,14 +205,16 @@ class CoursHedging(models.Model):
                 option.option_type
             )
 
-            rec.initial_delta = float(greek_values["delta"])
+            rec.initial_delta = float(
+                greek_values["delta"]
+            )
 
             # Paramètres de simulation
             n_steps = rec.n_steps
             n_paths = rec.n_paths
             mu = option.r
 
-            # Simulation GBM
+            # Simulation GBM principale
             paths = simulate_gbm(
                 S0=option.S0,
                 mu=mu,
@@ -212,7 +225,7 @@ class CoursHedging(models.Model):
                 seed=rec.seed
             )
 
-            # Couverture Delta
+            # Couverture Delta principale
             pnl = delta_hedge_paths(
                 S=paths,
                 K=option.K,
@@ -224,8 +237,14 @@ class CoursHedging(models.Model):
             )
 
             # Résultats financiers
-            rec.mean_pnl = float(np.mean(pnl)) * rec.quantity
-            rec.pnl_std = float(np.std(pnl)) * rec.quantity
+            rec.mean_pnl = float(
+                np.mean(pnl) * rec.quantity
+            )
+
+            rec.pnl_std = float(
+                np.std(pnl) * rec.quantity
+            )
+
             rec.final_pnl = rec.mean_pnl
 
             rec.rebalance_count = len(
@@ -251,36 +270,93 @@ class CoursHedging(models.Model):
                 seed=rec.seed
             )
 
+            # Initialisation du portefeuille
+            initial_delta = rec.initial_delta
+
+            cash = np.full(
+                n_paths,
+                rec.option_premium - initial_delta * option.S0
+            )
+
+            delta = np.full(
+                n_paths,
+                initial_delta
+            )
+
             # Supprimer les anciens résultats
             rec.daily_result_ids.unlink()
 
             daily_values = []
 
+            # Calcul du P&L jour par jour
             for day in range(daily_days + 1):
-                remaining_T = option.T - day / 252
+
                 prices = daily_paths[:, day]
 
-                delta_values = greeks(
+                remaining_T = option.T - day / 252
+
+                if day > 0:
+
+                    # Capitalisation du cash
+                    cash *= np.exp(option.r / 252)
+
+                    # Rééquilibrage selon la fréquence choisie
+                    if day % every == 0:
+
+                        new_delta = greeks(
+                            prices,
+                            option.K,
+                            remaining_T,
+                            option.r,
+                            rec.pricing_volatility,
+                            option.option_type
+                        )["delta"]
+
+                        # Ajustement de la trésorerie
+                        cash -= (
+                            new_delta - delta
+                        ) * prices
+
+                        delta = new_delta
+
+                # Valeur de l'option restante
+                option_values = bs_price(
                     prices,
                     option.K,
                     remaining_T,
                     option.r,
                     rec.pricing_volatility,
                     option.option_type
-                )["delta"]
+                )
 
-                avg_price = float(np.mean(prices))
-                avg_delta = float(np.mean(delta_values))
+                # P&L mark-to-market
+                pnl_values = (
+                    cash
+                    + delta * prices
+                    - option_values
+                )
 
                 daily_values.append({
                     "hedging_id": rec.id,
                     "day": day,
-                    "stock_price": avg_price,
-                    "delta": avg_delta,
-                    "hedge_position": avg_delta * rec.quantity,
+                    "stock_price": float(
+                        np.mean(prices)
+                    ),
+                    "delta": float(
+                        np.mean(delta)
+                    ),
+                    "hedge_position": float(
+                        np.mean(delta) * rec.quantity
+                    ),
+                    "daily_pnl": float(
+                        np.mean(pnl_values) * rec.quantity
+                    ),
                 })
 
-            self.env["cours.hedging.daily"].create(daily_values)
+            # Enregistrement des résultats journaliers
+            self.env["cours.hedging.daily"].create(
+                daily_values
+            )
 
 
 class CoursHedgingDaily(models.Model):
@@ -313,4 +389,9 @@ class CoursHedgingDaily(models.Model):
     hedge_position = fields.Float(
         string="Position de couverture",
         digits=(16, 6)
+    )
+
+    daily_pnl = fields.Float(
+        string="P&L journalier",
+        digits=(16, 4)
     )
