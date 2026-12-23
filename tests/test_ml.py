@@ -33,7 +33,7 @@ def test_cible_decalee_un_jour(features):
     # (sinon fuite : on prédirait le rendement du jour avec le rendement du jour)
     assert not np.allclose(features["target"].values, features["ret"].abs().values)
     # Vérification positive : target_t = |ret_{t+1}| pour tout t sauf le dernier
-    expected = features["ret"].abs().shift(-1).dropna()
+    expected = features["ret"].abs().shift(-1).dropna() * np.sqrt(252)
     assert np.allclose(features["target"].values[:-1], expected.values)
 
 
@@ -81,3 +81,61 @@ def test_rf_bat_ou_egalise_baseline(features):
     rmse_rf, rmse_naive = evaluate(rf, X_te, y_te)
     assert rmse_rf > 0 and rmse_naive > 0
     # note dans le CR : rmse_rf = ..., rmse_naive = ...
+
+
+
+
+# ------------------------------------------- S4 : recherche, scores, modèle
+from src import ml  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def modele(aapl):
+    data = build_features(aapl["Close"], aapl["Volume"], aapl["High"], aapl["Low"])
+    X_tr, _, y_tr, _ = split_chronologique(data)
+    return train_random_forest(X_tr, y_tr, n_estimators=20)
+
+
+def test_pas_de_donnee_future(aapl):
+    # modifier les prix futurs ne doit pas changer les features passées
+    modifie = aapl.copy()
+    modifie["Close"] = modifie["Close"].astype(float)
+    modifie.iloc[200:, modifie.columns.get_loc("Close")] *= 2
+    a = build_features(aapl["Close"], aapl["Volume"])
+    b = build_features(modifie["Close"], modifie["Volume"])
+    limite = aapl.index[199]
+    pd.testing.assert_frame_equal(
+        a.drop(columns="target").loc[:limite], b.drop(columns="target").loc[:limite]
+    )
+
+
+def test_recherche_hyperparametres(features):
+    X_tr, _, y_tr, _ = split_chronologique(features)
+    grille = {"n_estimators": [10], "max_depth": [2, 3]}
+    _, params = ml.search_random_forest(X_tr, y_tr, grille, n_splits=3)
+    assert params["max_depth"] in (2, 3)
+
+
+def test_scores_mae_rmse(features):
+    X_tr, X_te, y_tr, y_te = split_chronologique(features)
+    rf = train_random_forest(X_tr, y_tr, n_estimators=20)
+    for s in ml.evaluate_complet(rf, X_te, y_te).values():
+        assert 0 <= s["mae"] <= s["rmse"]
+
+
+def test_sauvegarde_et_rechargement(aapl, modele, tmp_path):
+    chemin = str(tmp_path / "rf.joblib")
+    ml.save_model(modele, chemin)
+    recharge = ml.load_model(chemin)
+    assert ml.predire_volatilite(recharge, aapl) == pytest.approx(
+        ml.predire_volatilite(modele, aapl)
+    )
+
+
+def test_prediction_positive(aapl, modele):
+    assert ml.predire_volatilite(modele, aapl) > 0
+
+
+def test_historique_trop_court(aapl, modele):
+    with pytest.raises(ValueError):
+        ml.predire_volatilite(modele, aapl.head(10))

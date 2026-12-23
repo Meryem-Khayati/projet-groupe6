@@ -1,13 +1,26 @@
-# Environnements Python
-.venv/
-venv/
-venv_python310_backup/
-
-# Fichiers Python generes
+# Python
 __pycache__/
 *.py[cod]
+*.pyo
+
+# Environnements virtuels
+venv/
+.venv/
+venv_python310_backup/
 
 # Tests
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Fichiers temporaires
+*.log
+*.tmp
+
+# Archives
+*.zip
+
+# Configuration locale
+.env
+__pycache__/
+*.pyc
