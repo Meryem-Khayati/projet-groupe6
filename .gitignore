@@ -22,3 +22,5 @@ htmlcov/
 
 # Configuration locale
 .env
+__pycache__/
+*.pyc
