@@ -1,4 +1,3 @@
-
 import math
 
 from odoo import api, fields, models
