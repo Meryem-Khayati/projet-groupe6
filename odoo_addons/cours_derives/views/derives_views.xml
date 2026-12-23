@@ -212,6 +212,7 @@
                                     <field name="stock_price"/>
                                     <field name="delta"/>
                                     <field name="hedge_position"/>
+                                    <field name="daily_pnl"/>
                                 </tree>
                             </field>
                         </page>
