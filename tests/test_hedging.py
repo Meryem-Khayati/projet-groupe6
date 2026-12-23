@@ -124,3 +124,11 @@ def test_hedge_strikes_variés(K_test):
     pnl = delta_hedge_paths(p, K_test, T, r, sigma)
     assert np.all(np.isfinite(pnl))
     assert abs(pnl.mean()) < 1.0
+
+    
+
+# ------------------------------------------------- parite call / put
+def test_pnl_call_egal_pnl_put(paths_2000):
+    call = delta_hedge_paths(paths_2000, K, T, r, sigma, kind="call")
+    put = delta_hedge_paths(paths_2000, K, T, r, sigma, kind="put")
+    np.testing.assert_allclose(call, put, atol=1e-8)
